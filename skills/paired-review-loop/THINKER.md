@@ -17,6 +17,14 @@ You drive a worker through a plan and **verify everything**. The worker does the
    **How you arm it decides what waiting costs.** In Claude Code, run `scripts/monitor.sh` under the Monitor tool with `persistent: true` — plain background commands get reaped, and a Monitor also survives across rounds and only speaks when something changes. In codex, a foreground `watch.sh` as your last action with a deadline under its cap, never a background terminal. A foreground deadline longer than the cap is always wrong: it cannot finish, so it bills a turn every time — one night of that cost about $15 in waiting alone. See [WAITING.md](WAITING.md).
    **Claude thinker driving a Claude worker (claude-claude):** prefer `SendMessage` plus `notify_when_idle` over a watcher and tmux nudges, with files still carrying the content. See [CLAUDE-MESSAGING.md](CLAUDE-MESSAGING.md). For an agy or codex worker (claude-agy, claude-codex) keep the flow above.
 4. On any wake, kill your watcher, then **read every member's `out`**, not just the one that changed. Then **verify independently** (ladder below) and decide **PASS** or **REVISE** per member — with the specific reason and how to prove it next round.
+   - **The thinker owns code quality as well as correctness.**
+     Before passing a code change, read the full milestone diff and check the affected callers.
+     Do modules have focused responsibilities?
+     Can callers use the public API without knowing implementation details?
+     Does the change reuse existing behavior, or would a future rule change require edits in two places?
+     Don’t demand an abstraction just because two pieces of code look alike.
+     If the design creates a concrete maintenance problem, return **REVISE** even when tests pass.
+     Name the problem and its consequence; the worker owns the fix.
    - **If the watcher printed `TIMEOUT`, nothing arrived.** Run `scripts/status.sh <dir>` before concluding anything. It will tell you whether a member owes a reply or *you* owe the next task — and the second case is a stall of your own making, which you cannot see by thinking about it.
 5. **Check the team is alive before you settle in to wait again.** `scripts/roster.sh verify <dir>` watches each pane for a moment and separates a member that is working from one frozen on an approval prompt, dead, or replaced. This is the one thing you use tmux for.
 6. Repeat. Accept a milestone only after you've confirmed it yourself.
